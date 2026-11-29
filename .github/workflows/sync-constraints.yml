@@ -1,0 +1,73 @@
+name: Sync Python & uv Constraints
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "constraints.toml"
+      - ".python-version"
+  workflow_dispatch: # Allows manual re-runs if a new microservice is added
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    # Restricts secrets strictly to pushes on 'main' via GitHub Environment protection rules
+    environment: production-sync
+    strategy:
+      fail-fast: false
+      matrix:
+        repo:
+          - service-auth
+          - service-billing
+          - service-notifications
+
+    steps:
+      - name: Checkout central constraints repo
+        uses: actions/checkout@v4
+        with:
+          path: central
+
+      - name: Generate GitHub App Token
+        id: app-token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.SYNC_APP_ID }}
+          private-key: ${{ secrets.SYNC_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ matrix.repo }}
+
+      - name: Checkout target microservice (${{ matrix.repo }})
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/${{ matrix.repo }}
+          token: ${{ steps.app-token.outputs.token }}
+          path: target
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Run TOML sync script
+        run: |
+          uv run --with tomlkit python central/scripts/sync_toml.py central target
+
+      - name: Re-lock dependencies with new constraints
+        working-directory: target
+        run: |
+          uv lock
+
+      - name: Create Pull Request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          path: target
+          commit-message: "chore(deps): sync central Python and uv constraints"
+          branch: chore/sync-uv-constraints
+          delete-branch: true
+          title: "chore(deps): sync central Python & uv constraints"
+          body: |
+            Automated update from `${{ github.repository }}` (`${{ github.sha }}`).
+            
+            - Updated `.python-version`
+            - Updated `[tool.uv] constraint-dependencies` in `pyproject.toml`
+            - Regenerated `uv.lock` to verify compatibility
