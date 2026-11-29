@@ -18,7 +18,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           token: ${{ steps.app.outputs.token }}
-      # ... central checkout, setup-uv, sync + uv lock unchanged ...
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ inputs.uv-version }}
+      - name: Sync constraints and python version
+        run: |
+          python3 .central/scripts/sync_constraints.py .central pyproject.toml
+          uv lock
       - uses: peter-evans/create-pull-request@v7
         with:
           token: ${{ steps.app.outputs.token }}
