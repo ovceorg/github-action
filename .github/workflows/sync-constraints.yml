@@ -18,6 +18,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           token: ${{ steps.app.outputs.token }}
+          repository: ovceorg/github-action
+          ref: main
+          path: .central
       - uses: astral-sh/setup-uv@v6
         with:
           version: ${{ inputs.uv-version }}
