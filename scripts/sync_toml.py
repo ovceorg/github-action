@@ -1,3 +1,8 @@
+# /// script
+# dependencies = [
+#   "tomlkit",
+# ]
+# ///
 import shutil
 import sys
 from pathlib import Path
