@@ -54,3 +54,5 @@ if args.check:
 
 pyproject.write_text(new_text)
 py_file.write_text(new_py)
+print(f"{pyproject}: {'updated' if new_text != old_text else 'unchanged'} ({len(constraints)} constraints)")
+print(f"{py_file}: {'updated' if new_py != old_py else 'unchanged'} (python {new_py.strip()})")

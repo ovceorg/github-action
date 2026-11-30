@@ -12,6 +12,7 @@ runs:
     - shell: bash
       run: |
         uv run --script "${{ github.action_path }}/sync_constraints.py"
+        git --no-pager diff -- pyproject.toml .python-version
         uv lock
     - uses: peter-evans/create-pull-request@v7
       with:
