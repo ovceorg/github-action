@@ -1,0 +1,4 @@
+click>=8,<9
+idna<3.11
+six
+pydantic
